@@ -20,7 +20,7 @@ type YgoResponse struct {
 
 func FetchCardImage(cardName string) (string, error) {
 	scaped := url.QueryEscape(cardName)
-	url := "https://db.ygoprodeck.com/api/v7/cardinfo.php?name=" + scaped
+	url := "https://db.ygoprodeck.com/api/v7/cardinfo.php?format=Speed%20Duel&name=" + scaped
 
 	resp, err := http.Get(url)
 	if err != nil {
