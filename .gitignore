@@ -3,3 +3,19 @@
 *.txt
 *.pdf
 
+resources/catalogo.json
+
+tmp-data/
+
+.env
+data/
+
+!site/static/fonts/OFL-*.txt
+
+# Ferramentas locais (Claude, superpowers) e design: não vão para o repositório público
+.claude/
+.superpowers/
+CLAUDE.md
+.mcp.json
+docs/
+design/
