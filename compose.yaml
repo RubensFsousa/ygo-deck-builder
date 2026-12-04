@@ -1,0 +1,39 @@
+# Deploy no Orange Pi (arm64) com Cloudflare Tunnel.
+#
+# Antes de subir pela primeira vez:
+#   - Crie o diretório de dados no HD e dê a posse ao usuário do contêiner:
+#       sudo chown 65532:65532 <dir>
+#     (o <dir> é o DATA_DIR_HOST do .env)
+#   - Copie .env.example para .env e preencha BASE_URL, DATA_DIR_HOST e TUNNEL_TOKEN.
+#
+# No painel do Cloudflare Tunnel, o hostname público deve apontar para
+#   http://app:8080
+# (o nome "app" é o serviço abaixo, resolvido pela rede interna do compose).
+#
+# O .env contém o token do tunnel e nunca vai para o Git.
+#
+# Backup: faça com o app parado, ou com o app rodando via
+#   sqlite3 <DATA_DIR_HOST>/app.db ".backup '<destino>'"
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      BASE_URL: ${BASE_URL}
+      TRUSTED_PROXY: cloudflare
+      # Faz o coletor de lixo do Go agir antes de bater nos 256 MB do contêiner
+      # (um PDF de 300 cartas usa até ~150 MB).
+      GOMEMLIMIT: 200MiB
+    volumes:
+      - ${DATA_DIR_HOST}:/data
+    # Sem "ports": o app só é acessível pelo tunnel, não pela rede local.
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    restart: unless-stopped
+    depends_on: [app]
