@@ -1,0 +1,408 @@
+{
+ "data": [
+  {
+   "id": 46986420,
+   "name": "Dark Magician",
+   "type": "Normal Monster",
+   "frameType": "normal",
+   "desc": "Texto de Dark Magician",
+   "race": "Spellcaster",
+   "attribute": "DARK",
+   "level": 7,
+   "atk": 2500,
+   "def": 2100,
+   "card_images": [
+    {
+     "id": 46986420,
+     "image_url": "https://images.ygoprodeck.com/images/cards/46986420.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/46986420.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/46986420.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 4702312,
+     "formats": [
+      "TCG",
+      "Speed Duel"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 89631139,
+   "name": "Blue-Eyes White Dragon",
+   "type": "Normal Monster",
+   "frameType": "normal",
+   "desc": "Texto de Blue-Eyes White Dragon",
+   "race": "Dragon",
+   "attribute": "LIGHT",
+   "level": 8,
+   "atk": 3000,
+   "def": 2500,
+   "card_images": [
+    {
+     "id": 89631139,
+     "image_url": "https://images.ygoprodeck.com/images/cards/89631139.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/89631139.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/89631139.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 4500000,
+     "formats": [
+      "TCG",
+      "Speed Duel"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 53334641,
+   "name": "Gravekeeper's Spy",
+   "type": "Effect Monster",
+   "frameType": "normal",
+   "desc": "Texto de Gravekeeper's Spy",
+   "race": "Spellcaster",
+   "attribute": "DARK",
+   "level": 4,
+   "atk": 1200,
+   "def": 2000,
+   "card_images": [
+    {
+     "id": 53334641,
+     "image_url": "https://images.ygoprodeck.com/images/cards/53334641.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/53334641.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/53334641.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 300000,
+     "formats": [
+      "TCG"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 16762927,
+   "name": "Gravekeeper's Commandant",
+   "type": "Effect Monster",
+   "frameType": "normal",
+   "desc": "Texto de Gravekeeper's Commandant",
+   "race": "Spellcaster",
+   "attribute": "DARK",
+   "level": 4,
+   "atk": 1800,
+   "def": 1500,
+   "card_images": [
+    {
+     "id": 16762927,
+     "image_url": "https://images.ygoprodeck.com/images/cards/16762927.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/16762927.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/16762927.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 200000,
+     "formats": [
+      "TCG"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 1798176,
+   "name": "Gravekeeper's Recruiter",
+   "type": "Effect Monster",
+   "frameType": "normal",
+   "desc": "Texto de Gravekeeper's Recruiter",
+   "race": "Spellcaster",
+   "attribute": "DARK",
+   "level": 3,
+   "atk": 1000,
+   "def": 1200,
+   "card_images": [
+    {
+     "id": 1798176,
+     "image_url": "https://images.ygoprodeck.com/images/cards/1798176.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/1798176.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/1798176.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 150000,
+     "formats": [
+      "TCG"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 44095762,
+   "name": "Mirror Force",
+   "type": "Trap Card",
+   "frameType": "normal",
+   "desc": "Texto de Mirror Force",
+   "race": "Normal",
+   "card_images": [
+    {
+     "id": 44095762,
+     "image_url": "https://images.ygoprodeck.com/images/cards/44095762.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/44095762.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/44095762.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 3000000,
+     "formats": [
+      "TCG",
+      "Speed Duel"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 26202165,
+   "name": "Sangan",
+   "type": "Effect Monster",
+   "frameType": "normal",
+   "desc": "Texto de Sangan",
+   "race": "Fiend",
+   "attribute": "DARK",
+   "level": 3,
+   "atk": 1000,
+   "def": 600,
+   "card_images": [
+    {
+     "id": 26202165,
+     "image_url": "https://images.ygoprodeck.com/images/cards/26202165.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/26202165.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/26202165.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 400000,
+     "formats": [
+      "TCG"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 55144522,
+   "name": "Pot of Greed",
+   "type": "Spell Card",
+   "frameType": "normal",
+   "desc": "Texto de Pot of Greed",
+   "race": "Normal",
+   "card_images": [
+    {
+     "id": 55144522,
+     "image_url": "https://images.ygoprodeck.com/images/cards/55144522.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/55144522.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/55144522.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 2500000,
+     "formats": [
+      "TCG"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 23771716,
+   "name": "7 Colored Fish",
+   "type": "Normal Monster",
+   "frameType": "normal",
+   "desc": "Texto de 7 Colored Fish",
+   "race": "Fish",
+   "attribute": "WATER",
+   "level": 4,
+   "atk": 1800,
+   "def": 800,
+   "card_images": [
+    {
+     "id": 23771716,
+     "image_url": "https://images.ygoprodeck.com/images/cards/23771716.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/23771716.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/23771716.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 100000,
+     "formats": [
+      "TCG"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 38033121,
+   "name": "Dark Magician Girl",
+   "type": "Effect Monster",
+   "frameType": "normal",
+   "desc": "Texto de Dark Magician Girl",
+   "race": "Spellcaster",
+   "attribute": "DARK",
+   "level": 6,
+   "atk": 2000,
+   "def": 1700,
+   "card_images": [
+    {
+     "id": 38033121,
+     "image_url": "https://images.ygoprodeck.com/images/cards/38033121.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/38033121.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/38033121.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 3900000,
+     "formats": [
+      "TCG",
+      "Speed Duel"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 1861629,
+   "name": "Decode Talker",
+   "type": "Link Monster",
+   "frameType": "normal",
+   "desc": "Texto de Decode Talker",
+   "race": "Cyberse",
+   "attribute": "DARK",
+   "linkval": 3,
+   "atk": 2300,
+   "card_images": [
+    {
+     "id": 1861629,
+     "image_url": "https://images.ygoprodeck.com/images/cards/1861629.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/1861629.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/1861629.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 900000,
+     "formats": [
+      "TCG"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 5318639,
+   "name": "Mystical Space Typhoon",
+   "type": "Spell Card",
+   "frameType": "normal",
+   "desc": "Texto de Mystical Space Typhoon",
+   "race": "Quick-Play",
+   "card_images": [
+    {
+     "id": 5318639,
+     "image_url": "https://images.ygoprodeck.com/images/cards/5318639.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/5318639.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/5318639.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 2000000,
+     "formats": [
+      "TCG"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 10000001,
+   "name": "Carta Somente OCG",
+   "type": "Effect Monster",
+   "frameType": "normal",
+   "desc": "Texto de Carta Somente OCG",
+   "race": "Warrior",
+   "attribute": "EARTH",
+   "level": 4,
+   "atk": 1500,
+   "def": 1000,
+   "card_images": [
+    {
+     "id": 10000001,
+     "image_url": "https://images.ygoprodeck.com/images/cards/10000001.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/10000001.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/10000001.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 1000,
+     "formats": [
+      "OCG"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 10000002,
+   "name": "Carta Sem Misc",
+   "type": "Effect Monster",
+   "frameType": "normal",
+   "desc": "Texto de Carta Sem Misc",
+   "race": "Warrior",
+   "attribute": "EARTH",
+   "level": 4,
+   "atk": 1000,
+   "def": 1000,
+   "card_images": [
+    {
+     "id": 10000002,
+     "image_url": "https://images.ygoprodeck.com/images/cards/10000002.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/10000002.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/10000002.jpg"
+    }
+   ]
+  },
+  {
+   "id": 10000003,
+   "name": "Speed Repetido",
+   "type": "Effect Monster",
+   "frameType": "normal",
+   "desc": "Texto de Speed Repetido",
+   "race": "Warrior",
+   "attribute": "EARTH",
+   "level": 4,
+   "atk": 1400,
+   "def": 1000,
+   "card_images": [
+    {
+     "id": 10000003,
+     "image_url": "https://images.ygoprodeck.com/images/cards/10000003.jpg",
+     "image_url_small": "https://images.ygoprodeck.com/images/cards/10000003.jpg",
+     "image_url_cropped": "https://images.ygoprodeck.com/images/cards/10000003.jpg"
+    }
+   ],
+   "misc_info": [
+    {
+     "views": 5000,
+     "formats": [
+      "Speed Duel",
+      "Speed Duel"
+     ]
+    }
+   ]
+  }
+ ]
+}
