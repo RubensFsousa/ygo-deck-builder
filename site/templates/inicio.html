@@ -1,0 +1,35 @@
+{{define "conteudo"}}
+<h1>Gerar deck</h1>
+<form id="form-deck" method="post" action="/decks" autocomplete="off">
+<p><label for="nome">Nome do deck</label>
+<input id="nome" name="nome" type="text" maxlength="100"></p>
+<fieldset>
+<legend>Formato</legend>
+<label><input type="radio" name="formato" value="tcg" checked> TCG</label>
+<label><input type="radio" name="formato" value="speed"> Speed Duel</label>
+</fieldset>
+<p><label for="arquivo">Carregar um arquivo .txt</label>
+<input id="arquivo" type="file" accept=".txt"></p>
+<p><label for="q">Adicionar carta</label>
+<input id="q" type="text" role="combobox" aria-controls="sugestoes" aria-expanded="false" autocomplete="off"
+ hx-get="/cartas/sugestoes" hx-include="[name=formato]" hx-sync="this:replace" hx-trigger="input changed delay:200ms" hx-target="#sugestoes" hx-swap="innerHTML" name="q">
+<label for="qtd">Quantidade</label>
+<input id="qtd" type="number" min="1" max="99" value="1"></p>
+<div id="sugestoes"></div>
+<p><label for="lista">Lista de cartas</label>
+<textarea id="lista" name="lista" rows="15" cols="60" spellcheck="false" placeholder="3x Dark Magician&#10;2x Mirror Force"></textarea></p>
+<p id="aviso-lista" class="aviso" aria-live="polite"></p>
+<p><button type="button" id="conferir" hx-post="/decks/conferir" hx-target="#conferencia" hx-include="closest form">Conferir lista</button>
+<button type="submit" id="gerar" hx-post="/decks" hx-target="#conferencia" hx-include="closest form">Gerar deck</button></p>
+<div id="conferencia"></div>
+</form>
+<section id="meus-decks">
+<h2>Meus decks</h2>
+{{if .Decks}}<ul class="decks">
+{{range .Decks}}<li class="deck"><span class="deck-nome">{{.Nome}}</span> <span class="deck-formato">{{.Formato}}</span> <span class="deck-data">{{.Data}}</span>
+<a href="/decks/{{.ID}}/pdf">Baixar PDF</a>
+<form method="post" action="/decks/{{.ID}}/apagar" class="apagar"><button type="submit">Apagar</button></form></li>
+{{end}}</ul>{{else}}<p class="vazio">Você ainda não salvou nenhum deck.</p>{{end}}
+</section>
+<script src="/static/lista.js" defer></script>
+{{end}}

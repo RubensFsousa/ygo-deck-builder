@@ -1,0 +1,30 @@
+{{define "conteudo"}}
+<h1>Administração</h1>
+{{if .Erro}}<p class="erro" role="alert">{{.Erro}}</p>{{end}}
+{{if .Link}}<section id="link-novo" class="aviso">
+<p>{{.LinkPara}}. Copie agora: o link não aparece de novo.</p>
+<p><input type="text" readonly size="60" value="{{.Link}}" aria-label="Link"> <button type="button" data-copiar="{{.Link}}">Copiar</button></p>
+</section>{{end}}
+<section id="convites">
+<h2>Convites</h2>
+<form method="post" action="/admin/convites"><button type="submit">Gerar convite</button></form>
+{{if .Convites}}<table>
+<thead><tr><th>Tipo</th><th>Estado</th><th>Criado</th><th>Expira</th><th></th></tr></thead>
+<tbody>
+{{range .Convites}}<tr><td>{{.Tipo}}{{if .ParaNome}} ({{.ParaNome}}){{end}}</td><td>{{.Estado}}</td><td>{{.Criado}}</td><td>{{.Expira}}</td>
+<td>{{if .Revogar}}<form method="post" action="/admin/convites/{{.ID}}/revogar"><button type="submit">Revogar</button></form>{{end}}</td></tr>
+{{end}}</tbody></table>{{else}}<p class="vazio">Nenhum convite.</p>{{end}}
+</section>
+<section id="usuarios">
+<h2>Usuários</h2>
+<table>
+<thead><tr><th>Nome</th><th>Admin</th><th>Ativo</th><th>Criado</th><th></th></tr></thead>
+<tbody>
+{{range .Usuarios}}<tr><td>{{.Nome}}</td><td>{{if .Admin}}sim{{else}}não{{end}}</td><td>{{if .Ativo}}sim{{else}}não{{end}}</td><td>{{.Criado}}</td>
+<td><form method="post" action="/admin/usuarios/{{.ID}}/redefinir"><button type="submit">Redefinir senha</button></form>
+{{if .Ativo}}{{if not .EhVoce}}<form method="post" action="/admin/usuarios/{{.ID}}/desativar"><button type="submit">Desativar</button></form>{{end}}
+{{else}}<form method="post" action="/admin/usuarios/{{.ID}}/reativar"><button type="submit">Reativar</button></form>{{end}}</td></tr>
+{{end}}</tbody></table>
+</section>
+<script src="/static/admin.js" defer></script>
+{{end}}

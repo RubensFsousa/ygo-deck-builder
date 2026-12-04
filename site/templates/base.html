@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"...","swap":true}]}'>
+<title>{{.Titulo}} · YGODECK BUILDER</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js"></script>
+</head>
+<body>
+<header class="topo">
+<a class="marca" href="/">YGODECK BUILDER</a>
+{{if .Usuario}}{{if .Usuario.Admin}}<a href="/admin">Administração</a>{{end}}<form method="post" action="/sair"><span>{{.Usuario.Nome}}</span> <button type="submit">Sair</button></form>{{end}}
+</header>
+<main>
+{{template "conteudo" .}}
+</main>
+</body>
+</html>
