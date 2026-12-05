@@ -1,0 +1,12 @@
+.git
+resources/
+*.pdf
+*.txt
+design/
+.claude/
+.env
+cards/testdata/
+data/
+tmp-data/
+.env*
+!.env.example

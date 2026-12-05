@@ -1,0 +1,5 @@
+{{/* Fragmento; o bloco "conteudo" vazio só satisfaz o carregador de páginas. */}}
+{{define "conteudo"}}{{end}}
+{{define "lista-sugestoes"}}{{if .}}<ul class="sugestoes-lista" role="listbox" aria-label="Sugestões de cartas">
+{{range .}}<li role="option"><button type="button" class="sugestao" data-nome="{{.Nome}}"><span class="sugestao-nome">{{.Nome}}</span> <span class="sugestao-tipo">{{.LinhaTipo}}</span></button></li>
+{{end}}</ul>{{end}}{{end}}

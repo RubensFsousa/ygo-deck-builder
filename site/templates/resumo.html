@@ -1,0 +1,10 @@
+{{/* Fragmento do resultado de POST /decks. */}}
+{{define "conteudo"}}{{end}}
+{{define "resumo"}}<div class="resumo" role="status">
+<p>Deck salvo: <strong>{{.Nome}}</strong></p>
+<p>Total: {{.Total}} · Encontradas: {{.Encontradas}}</p>
+{{if .NaoEncontradas}}<p>Não encontradas:</p>
+<ul class="nao-encontradas">{{range .NaoEncontradas}}<li>{{.}}</li>
+{{end}}</ul>{{end}}
+<p>{{if .Encontradas}}<a class="baixar" href="/decks/{{.DeckID}}/pdf">Baixar PDF</a> {{end}}<a href="/">Ver meus decks</a></p>
+</div>{{end}}

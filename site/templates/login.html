@@ -1,0 +1,11 @@
+{{define "conteudo"}}
+<h1>Entrar</h1>
+{{if .Erro}}<p class="erro" role="alert">{{.Erro}}</p>{{end}}
+<form method="post" action="/login">
+<p><label for="nome">Usuário</label>
+<input id="nome" name="nome" type="text" value="{{.Nome}}" autocomplete="username" required autofocus></p>
+<p><label for="senha">Senha</label>
+<input id="senha" name="senha" type="password" autocomplete="current-password" required></p>
+<p><button type="submit">Entrar</button></p>
+</form>
+{{end}}
