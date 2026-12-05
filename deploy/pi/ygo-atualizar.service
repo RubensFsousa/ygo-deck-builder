@@ -1,0 +1,7 @@
+[Unit]
+Description=Atualiza o ygo-deck-builder com a imagem nova do GHCR
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/ygo-deck-builder/deploy/pi/atualizar.sh

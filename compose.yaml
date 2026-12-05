@@ -17,6 +17,9 @@
 
 services:
   app:
+    # Imagem publicada pelo GitHub Actions a cada tag v*; o timer deploy/pi/ygo-atualizar.timer
+    # busca a nova sozinho. O "build: ." fica para gerar localmente (docker compose build).
+    image: ghcr.io/rubensfsousa/ygo-deck-builder:latest
     build: .
     restart: unless-stopped
     mem_limit: 256m
