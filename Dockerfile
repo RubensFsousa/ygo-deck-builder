@@ -17,8 +17,8 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 # Final: imagem mínima, sem shell, rodando como usuário nonroot (65532).
 FROM gcr.io/distroless/static:nonroot
 
-COPY /out/web /web
-COPY --chown=65532:65532 /out/data /data
+COPY --from=build /out/web /web
+COPY --from=build --chown=65532:65532 /out/data /data
 
 USER nonroot
 EXPOSE 8080
