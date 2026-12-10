@@ -36,6 +36,7 @@ type Carta struct {
 	ID         int64
 	Nome       string
 	NomeNorm   string // preenchido pelo catálogo
+	NomePT     string // nome em português; vazio se não há ou se é igual ao inglês
 	LinhaTipo  string
 	TCG, Speed bool
 	Views      int64
@@ -51,4 +52,30 @@ func (c Carta) NoFormato(f Formato) bool {
 		return c.Speed
 	}
 	return false
+}
+
+// Achado é uma carta achada por um dos seus nomes: PeloPT diz se o nome que
+// casou foi o português.
+type Achado struct {
+	Carta
+	PeloPT bool
+}
+
+// Casado devolve o nome que casou: o NomePT se PeloPT, senão o Nome.
+func (a Achado) Casado() string {
+	if a.PeloPT {
+		return a.NomePT
+	}
+	return a.Nome
+}
+
+// Outro devolve o outro nome da carta; vazio se ela não tem NomePT.
+func (a Achado) Outro() string {
+	if a.NomePT == "" {
+		return ""
+	}
+	if a.PeloPT {
+		return a.Nome
+	}
+	return a.NomePT
 }

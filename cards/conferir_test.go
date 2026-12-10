@@ -63,3 +63,17 @@ func TestConferirVazio(t *testing.T) {
 		t.Errorf("lista vazia: %d linhas", len(r))
 	}
 }
+
+func TestConferirPortugues(t *testing.T) {
+	cat := catalogoPT(t)
+	linhas := cat.Conferir([]deck.Entrada{
+		{Linha: 1, Qtd: 3, Nome: "Pote da Ganancia"},
+		{Linha: 2, Qtd: 1, Nome: "Mago Negor"},
+	}, TCG)
+	if l := linhas[0]; l.Situacao != Encontrada || !l.PeloPT || l.Carta.Nome != "Pot of Greed" {
+		t.Errorf("Pote da Ganancia: %+v", l)
+	}
+	if l := linhas[1]; l.Situacao != NaoEncontrada || len(l.Sugestoes) == 0 || l.Sugestoes[0].Casado() != "Mago Negro" {
+		t.Errorf("Mago Negor: %+v", l)
+	}
+}
