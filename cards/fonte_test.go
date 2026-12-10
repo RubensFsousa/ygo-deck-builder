@@ -2,6 +2,7 @@ package cards
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -310,5 +311,67 @@ func TestManterTentaDeNovoSemPortugues(t *testing.T) {
 			t.Fatal("o português não chegou em 2 s")
 		}
 		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func TestRenovarVersaoNovaSemPortuguesMantemNomes(t *testing.T) {
+	cfg := &configFalsa{}
+	f, _ := novaFonteTeste(t, cfg, t.TempDir())
+	ctx := context.Background()
+	if err := f.Renovar(ctx); err != nil {
+		t.Fatal(err)
+	}
+	cfg.SetVersao("148.14")
+	cfg.FalharProximas("pt", 1)
+	if err := f.Renovar(ctx); err != nil {
+		t.Fatal(err)
+	}
+	c := f.Catalogo()
+	if c.Versao() != "148.14" || !c.TemPT() {
+		t.Fatalf("versão=%s TemPT=%v", c.Versao(), c.TemPT())
+	}
+	carta, ok := c.PorNome("Pote da Ganância")
+	if !ok || carta.Nome != "Pot of Greed" {
+		t.Fatalf("PorNome = %+v, %v", carta, ok)
+	}
+	base, pt := cfg.HitsBase.Load(), cfg.HitsPT.Load()
+	if err := f.Renovar(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if b, p := cfg.HitsBase.Load(), cfg.HitsPT.Load(); b != base || p != pt+1 {
+		t.Fatalf("HitsBase=%d (era %d) HitsPT=%d (era %d)", b, base, p, pt)
+	}
+}
+
+func TestRenovarPortuguesVazioContaComoFalha(t *testing.T) {
+	cfg := &configFalsa{BasePT: []byte(`{"data":[]}`)}
+	f, _ := novaFonteTeste(t, cfg, t.TempDir())
+	ctx := context.Background()
+	if err := f.Renovar(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if f.Catalogo().TemPT() {
+		t.Fatal("esperava catálogo sem português")
+	}
+	base, pt := cfg.HitsBase.Load(), cfg.HitsPT.Load()
+	err := f.Renovar(ctx)
+	if !errors.Is(err, errSoPT) {
+		t.Fatalf("err = %v, esperava errSoPT", err)
+	}
+	if b, p := cfg.HitsBase.Load(), cfg.HitsPT.Load(); b != base || p != pt+1 {
+		t.Fatalf("HitsBase=%d (era %d) HitsPT=%d (era %d)", b, base, p, pt)
+	}
+}
+
+func TestRenovarSoPortuguesFalhaDevolveErrSoPT(t *testing.T) {
+	cfg := &configFalsa{}
+	cfg.FalharProximas("pt", 2)
+	f, _ := novaFonteTeste(t, cfg, t.TempDir())
+	ctx := context.Background()
+	if err := f.Renovar(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Renovar(ctx); !errors.Is(err, errSoPT) {
+		t.Fatalf("err = %v, esperava errSoPT", err)
 	}
 }

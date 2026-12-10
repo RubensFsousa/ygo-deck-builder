@@ -16,6 +16,9 @@ import (
 // ErrSemCatalogo indica que o catálogo ainda não foi carregado.
 var ErrSemCatalogo = errors.New("a lista de cartas ainda não foi carregada")
 
+// errSoPT marca a falha do download só do português (o catálogo segue como está).
+var errSoPT = errors.New("cards: nomes em português indisponíveis")
+
 // MsgSemCatalogo é o texto mostrado ao usuário enquanto não há catálogo.
 const MsgSemCatalogo = "A lista de cartas ainda não foi carregada. Tente de novo em alguns minutos."
 
@@ -35,6 +38,8 @@ type Fonte struct {
 	o     Opcoes
 	atual atomic.Pointer[Catalogo]
 	renMu sync.Mutex // serializa Renovar
+	// ptPendente: o último download do português falhou; Manter reage sem o renMu.
+	ptPendente atomic.Bool
 }
 
 type arquivoCatalogo struct {
@@ -107,16 +112,18 @@ func (f *Fonte) Renovar(ctx context.Context) error {
 	var cartas []Carta
 	cur := f.Catalogo()
 	if cur != nil && cur.Versao() == ver {
-		if cur.TemPT() {
+		if cur.TemPT() && !f.ptPendente.Load() {
 			return nil
 		}
 		// Mesma versão, só falta o português: não baixa a base de novo.
-		pt, err := f.o.Cliente.BaixarNomesPT(ctx)
+		pt, err := f.baixarPT(ctx)
 		if err != nil {
-			return err
+			f.ptPendente.Store(true)
+			return fmt.Errorf("%w: %w", errSoPT, err)
 		}
 		cartas = cur.Cartas()
 		aplicarNomesPT(cartas, pt)
+		f.ptPendente.Store(false)
 	} else {
 		err = f.o.Cliente.BaixarBase(ctx, func(c Carta) error {
 			cartas = append(cartas, c)
@@ -128,14 +135,20 @@ func (f *Fonte) Renovar(ctx context.Context) error {
 		if len(cartas) == 0 {
 			return errors.New("cards: a base veio sem cartas")
 		}
-		pt, err := f.o.Cliente.BaixarNomesPT(ctx)
-		if err != nil {
-			if ctx.Err() != nil {
-				return err
-			}
-			f.o.Log.Warn("não deu para baixar os nomes em português; catálogo só em inglês", "erro", err)
-		} else {
+		pt, err := f.baixarPT(ctx)
+		switch {
+		case err == nil:
 			aplicarNomesPT(cartas, pt)
+			f.ptPendente.Store(false)
+		case ctx.Err() != nil:
+			return err
+		case cur != nil && cur.TemPT():
+			f.o.Log.Warn("não deu para baixar os nomes em português; mantendo os do catálogo atual", "erro", err)
+			aplicarNomesPT(cartas, cur.NomesPT())
+			f.ptPendente.Store(true)
+		default:
+			f.o.Log.Warn("não deu para baixar os nomes em português; catálogo só em inglês", "erro", err)
+			f.ptPendente.Store(true)
 		}
 	}
 	cat, dups := NovoCatalogo(ver, cartas)
@@ -148,6 +161,18 @@ func (f *Fonte) Renovar(ctx context.Context) error {
 	f.atual.Store(cat)
 	f.o.Log.Info("catálogo atualizado", "versao", ver, "cartas", cat.Len(), "portugues", cat.TemPT())
 	return nil
+}
+
+// baixarPT baixa os nomes em português; um mapa vazio conta como falha.
+func (f *Fonte) baixarPT(ctx context.Context) (map[int64]string, error) {
+	pt, err := f.o.Cliente.BaixarNomesPT(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(pt) == 0 {
+		return nil, errors.New("cards: nomes em português vieram vazios")
+	}
+	return pt, nil
 }
 
 // aplicarNomesPT preenche NomePT de cada carta (vazio se faltar). Ids do
@@ -192,10 +217,14 @@ func gravar(caminho string, cat *Catalogo) (err error) {
 func (f *Fonte) Manter(ctx context.Context) {
 	for {
 		if err := f.Renovar(ctx); err != nil && ctx.Err() == nil {
-			f.o.Log.Error("falha ao renovar o catálogo", "erro", err)
+			if errors.Is(err, errSoPT) {
+				f.o.Log.Warn("nomes em português indisponíveis; catálogo segue em inglês", "erro", err)
+			} else {
+				f.o.Log.Error("falha ao renovar o catálogo", "erro", err)
+			}
 		}
 		espera := f.o.Renovacao
-		if cat := f.Catalogo(); cat == nil || !cat.TemPT() {
+		if cat := f.Catalogo(); cat == nil || !cat.TemPT() || f.ptPendente.Load() {
 			espera = f.o.SemCatalogo
 		}
 		t := time.NewTimer(espera)

@@ -144,6 +144,17 @@ func (c *Catalogo) PorNome(nome string) (Carta, bool) {
 // TemPT diz se ao menos uma carta tem nome em português.
 func (c *Catalogo) TemPT() bool { return c.temPT }
 
+// NomesPT devolve id -> NomePT só das cartas que têm nome em português.
+func (c *Catalogo) NomesPT() map[int64]string {
+	m := make(map[int64]string)
+	for i := range c.cartas {
+		if c.cartas[i].NomePT != "" {
+			m[c.cartas[i].ID] = c.cartas[i].NomePT
+		}
+	}
+	return m
+}
+
 func (c *Catalogo) achado(e int) Achado {
 	en := c.entradas[e]
 	return Achado{Carta: c.cartas[en.carta], PeloPT: en.pt}
