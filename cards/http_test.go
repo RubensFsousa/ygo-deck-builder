@@ -31,13 +31,15 @@ type configFalsa struct {
 	Atraso     time.Duration // espera antes de responder à API (versão e base)
 	Lenta      time.Duration // se > 0, a base sai em 3 pedaços com esta pausa entre eles
 	Imagem     http.HandlerFunc
+	BasePT     []byte // corpo de cardinfo.php?language=pt; padrão: testdata/amostra-pt.json
+	StatusPT   int    // status de cardinfo.php?language=pt; padrão 200
 
 	mu     sync.Mutex
-	falhas map[string]int // endpoint ("ver", "base", "img") -> quantas próximas chamadas dão 500
+	falhas map[string]int // endpoint ("ver", "base", "img", "pt") -> quantas próximas chamadas dão 500
 
-	HitsVer, HitsBase, HitsImg atomic.Int32
-	Cortar                     atomic.Bool  // se true, cardinfo.php corta a conexão no meio do corpo
-	Query                      atomic.Value // RawQuery da última chamada a cardinfo.php (string)
+	HitsVer, HitsBase, HitsImg, HitsPT atomic.Int32
+	Cortar                             atomic.Bool  // se true, cardinfo.php corta a conexão no meio do corpo
+	Query                              atomic.Value // RawQuery da última chamada a cardinfo.php (string)
 }
 
 func (c *configFalsa) SetVersao(v string)        { c.mu.Lock(); c.Versao = v; c.mu.Unlock() }
@@ -45,10 +47,11 @@ func (c *configFalsa) SetBase(b []byte)          { c.mu.Lock(); c.Base = b; c.mu
 func (c *configFalsa) SetStatusVer(s int)        { c.mu.Lock(); c.StatusVer = s; c.mu.Unlock() }
 func (c *configFalsa) SetStatusBase(s int)       { c.mu.Lock(); c.StatusBase = s; c.mu.Unlock() }
 func (c *configFalsa) SetStatusImg(s int)        { c.mu.Lock(); c.StatusImg = s; c.mu.Unlock() }
+func (c *configFalsa) SetStatusPT(s int)         { c.mu.Lock(); c.StatusPT = s; c.mu.Unlock() }
 func (c *configFalsa) SetAtraso(d time.Duration) { c.mu.Lock(); c.Atraso = d; c.mu.Unlock() }
 func (c *configFalsa) SetLenta(d time.Duration)  { c.mu.Lock(); c.Lenta = d; c.mu.Unlock() }
 
-// FalharProximas faz as próximas n chamadas do endpoint ("ver", "base" ou "img") darem 500.
+// FalharProximas faz as próximas n chamadas do endpoint ("ver", "base", "img" ou "pt") darem 500.
 func (c *configFalsa) FalharProximas(endpoint string, n int) {
 	c.mu.Lock()
 	if c.falhas == nil {
@@ -60,7 +63,7 @@ func (c *configFalsa) FalharProximas(endpoint string, n int) {
 
 // instante copia os valores mutáveis e decide se esta chamada deve falhar.
 type instFalso struct {
-	Base          []byte
+	Base, BasePT  []byte
 	Versao        string
 	Atraso, Lenta time.Duration
 }
@@ -68,7 +71,7 @@ type instFalso struct {
 func (c *configFalsa) instante(endpoint string, status int) (cfg instFalso, st int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	cfg = instFalso{Base: c.Base, Versao: c.Versao, Atraso: c.Atraso, Lenta: c.Lenta}
+	cfg = instFalso{Base: c.Base, BasePT: c.BasePT, Versao: c.Versao, Atraso: c.Atraso, Lenta: c.Lenta}
 	if c.falhas[endpoint] > 0 {
 		c.falhas[endpoint]--
 		return cfg, 500
@@ -113,8 +116,29 @@ func servidorFalso(t *testing.T, cfg *configFalsa) *httptest.Server {
 		json.NewEncoder(w).Encode([]map[string]string{{"database_version": ver, "last_update": "2026-12-03 00:00:31"}})
 	})
 	mux.HandleFunc("/cardinfo.php", func(w http.ResponseWriter, r *http.Request) {
-		cfg.HitsBase.Add(1)
 		cfg.Query.Store(r.URL.RawQuery)
+		if r.URL.Query().Get("language") == "pt" {
+			cfg.HitsPT.Add(1)
+			cfg.mu.Lock()
+			sp := cfg.StatusPT
+			cfg.mu.Unlock()
+			v, ok := preparar(w, "pt", sp)
+			if !ok {
+				return
+			}
+			corpo := v.BasePT
+			if corpo == nil {
+				b, err := os.ReadFile("testdata/amostra-pt.json")
+				if err != nil {
+					t.Error(err)
+				}
+				corpo = b
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.Write(corpo)
+			return
+		}
+		cfg.HitsBase.Add(1)
 		cfg.mu.Lock()
 		sb := cfg.StatusBase
 		cfg.mu.Unlock()
@@ -271,6 +295,52 @@ func TestBaixarBaseOutrasChaves(t *testing.T) {
 	m := baixarTudo(t, clienteDe(srv))
 	if len(m) != 1 || m["A"].LinhaTipo != "Spell Card · Normal" {
 		t.Fatalf("m = %+v", m)
+	}
+}
+
+func TestBaixarNomesPT(t *testing.T) {
+	cfg := &configFalsa{}
+	srv := servidorFalso(t, cfg)
+	m, err := clienteDe(srv).BaixarNomesPT(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q, _ := cfg.Query.Load().(string); !strings.Contains(q, "language=pt") {
+		t.Errorf("RawQuery = %q", q)
+	}
+	if len(m) != 9 {
+		t.Errorf("nomes = %d, esperava 9", len(m))
+	}
+	if m[55144522] != "Pote da Ganância" || m[26202165] != "Sangan" {
+		t.Errorf("m = %v", m)
+	}
+	if cfg.HitsPT.Load() != 1 || cfg.HitsBase.Load() != 0 {
+		t.Errorf("HitsPT=%d HitsBase=%d", cfg.HitsPT.Load(), cfg.HitsBase.Load())
+	}
+}
+
+func TestBaixarNomesPTStatus500(t *testing.T) {
+	srv := servidorFalso(t, &configFalsa{StatusPT: 500})
+	if _, err := clienteDe(srv).BaixarNomesPT(context.Background()); err == nil {
+		t.Fatal("esperava erro")
+	}
+}
+
+func TestBaixarNomesPTCorpoInvalido(t *testing.T) {
+	srv := servidorFalso(t, &configFalsa{BasePT: []byte(`{"data":[{"id":`)})
+	if _, err := clienteDe(srv).BaixarNomesPT(context.Background()); err == nil {
+		t.Fatal("esperava erro")
+	}
+}
+
+func TestBaixarNomesPTIgnoraNomeVazio(t *testing.T) {
+	srv := servidorFalso(t, &configFalsa{BasePT: []byte(`{"data":[{"id":1,"name":""},{"id":2,"name":"X"}]}`)})
+	m, err := clienteDe(srv).BaixarNomesPT(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(m) != 1 || m[2] != "X" {
+		t.Errorf("m = %v", m)
 	}
 }
 
