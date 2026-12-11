@@ -190,23 +190,43 @@ func (c *Cliente) BaixarBase(ctx context.Context, fn func(Carta) error) error {
 
 // BaixarNomesPT baixa os nomes em português (cardinfo.php?language=pt) em
 // fluxo e devolve id -> nome. Itens sem nome são ignorados.
+//
+// A base em português às vezes usa como id principal o de outra arte da carta
+// (Dark Magician é 46986420 em inglês e 46986414 em português), então os ids
+// das artes (card_images) também entram no mapa. O id principal de uma carta
+// sempre ganha do id de arte de outra.
 func (c *Cliente) BaixarNomesPT(ctx context.Context) (map[int64]string, error) {
 	nomes := map[int64]string{}
+	porArte := map[int64]string{}
 	err := c.baixarData(ctx, c.apiBase+"/cardinfo.php?language=pt", func(dec *json.Decoder) error {
 		var j struct {
-			ID   int64  `json:"id"`
-			Nome string `json:"name"`
+			ID     int64  `json:"id"`
+			Nome   string `json:"name"`
+			Imagem []struct {
+				ID int64 `json:"id"`
+			} `json:"card_images"`
 		}
 		if err := dec.Decode(&j); err != nil {
 			return fmt.Errorf("cards: carta inválida: %w", err)
 		}
-		if j.Nome != "" {
-			nomes[j.ID] = j.Nome
+		if j.Nome == "" {
+			return nil
+		}
+		nomes[j.ID] = j.Nome
+		for _, im := range j.Imagem {
+			if _, existe := porArte[im.ID]; !existe && im.ID != 0 {
+				porArte[im.ID] = j.Nome
+			}
 		}
 		return nil
 	})
 	if err != nil {
 		return nil, err
+	}
+	for id, nome := range porArte {
+		if _, existe := nomes[id]; !existe {
+			nomes[id] = nome
+		}
 	}
 	return nomes, nil
 }
