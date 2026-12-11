@@ -89,7 +89,11 @@ func executar(args []string, out, errw io.Writer) int {
 		e := l.Entrada
 		switch l.Situacao {
 		case cards.Encontrada:
-			fmt.Fprintf(out, "✓ %dx %s\n", e.Qtd, l.Carta.Nome)
+			if l.PeloPT {
+				fmt.Fprintf(out, "✓ %dx %s · %s\n", e.Qtd, l.Carta.NomePT, l.Carta.Nome)
+			} else {
+				fmt.Fprintf(out, "✓ %dx %s\n", e.Qtd, l.Carta.Nome)
+			}
 			caminho, err := fonte.Imagem(ctx, l.Carta)
 			if err != nil {
 				fmt.Fprintf(out, "  Erro na imagem de %s: %v\n", l.Carta.Nome, err)
@@ -131,7 +135,7 @@ func executar(args []string, out, errw io.Writer) int {
 }
 
 // dica monta o texto de sugestões de uma carta não encontrada.
-func dica(s []cards.Carta) string {
+func dica(s []cards.Achado) string {
 	if len(s) == 0 {
 		return "(nenhuma carta parecida)"
 	}
@@ -140,7 +144,7 @@ func dica(s []cards.Carta) string {
 	}
 	nomes := make([]string, len(s))
 	for i, c := range s {
-		nomes[i] = c.Nome
+		nomes[i] = c.Casado()
 	}
 	txt := nomes[0]
 	if len(nomes) > 1 {

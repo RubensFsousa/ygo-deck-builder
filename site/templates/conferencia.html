@@ -4,9 +4,9 @@
 {{define "conferencia"}}{{$c := .}}<div class="conferencia">
 {{if .Problemas}}<p class="problemas" role="status">⚠ {{if eq .Problemas 1}}1 linha com problema{{else}}{{.Problemas}} linhas com problema{{end}}</p>{{end}}
 <ul class="conferencia-linhas">
-{{range $l := .Linhas}}{{if eq $l.Situacao 0}}<li class="ok">✓ {{$l.Entrada.Qtd}}x {{$l.Carta.Nome}}</li>
+{{range $l := .Linhas}}{{if eq $l.Situacao 0}}<li class="ok">✓ {{$l.Entrada.Qtd}}x {{if $l.PeloPT}}{{$l.Carta.NomePT}} · {{end}}{{$l.Carta.Nome}}</li>
 {{else if eq $l.Situacao 1}}<li class="erro">✗ {{$l.Entrada.Qtd}}x {{$l.Entrada.Nome}}: não existe no formato {{$c.Formato.Nome}}</li>
-{{else}}<li class="erro">✗ {{$l.Entrada.Qtd}}x {{$l.Entrada.Nome}}{{if $l.Sugestoes}}: {{range $l.Sugestoes}}<button type="button" class="corrigir" data-linha="{{$l.Entrada.Linha}}" data-original="{{$c.Original $l.Entrada.Linha}}" data-qtd="{{$l.Entrada.Qtd}}" data-nome="{{.Nome}}">corrigir para {{.Nome}}</button> {{end}}{{else}}: nenhuma carta parecida{{end}}</li>
+{{else}}<li class="erro">✗ {{$l.Entrada.Qtd}}x {{$l.Entrada.Nome}}{{if $l.Sugestoes}}: {{range $l.Sugestoes}}<button type="button" class="corrigir" data-linha="{{$l.Entrada.Linha}}" data-original="{{$c.Original $l.Entrada.Linha}}" data-qtd="{{$l.Entrada.Qtd}}" data-nome="{{.Casado}}">corrigir para {{.Casado}}</button> {{end}}{{else}}: nenhuma carta parecida{{end}}</li>
 {{end}}{{end}}{{range .Erros}}<li class="erro">✗ linha {{.Linha}}: {{.Motivo}}</li>
 {{end}}</ul>
 {{if and .PodeForcar .Problemas}}<p><button type="submit" class="forcar" name="forcar" value="1" hx-post="/decks" hx-target="#conferencia" hx-include="closest form">Gerar mesmo assim</button></p>{{end}}

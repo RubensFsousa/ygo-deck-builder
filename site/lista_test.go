@@ -18,7 +18,7 @@ func TestSugestoes(t *testing.T) {
 		t.Fatalf("status = %d", w.Code)
 	}
 	corpo := w.Body.String()
-	i, j := strings.Index(corpo, "Dark Magician<"), strings.Index(corpo, "Dark Magician Girl")
+	i, j := strings.Index(corpo, `data-nome="Dark Magician"`), strings.Index(corpo, `data-nome="Dark Magician Girl"`)
 	if i < 0 || j < 0 || i > j {
 		t.Fatalf("ordem errada (%d, %d): %s", i, j, corpo)
 	}
@@ -40,6 +40,36 @@ func TestSugestoes(t *testing.T) {
 	}
 	if w := a.get("/cartas/sugestoes?q=dark", c); w.Code != 400 {
 		t.Errorf("sem formato: %d", w.Code)
+	}
+}
+
+func TestSugestoesPortugues(t *testing.T) {
+	a := novoAmbiente(t)
+	_, c := a.usuario(t, "ana", false)
+	w := a.get("/cartas/sugestoes?q=pote+da&formato=tcg", c)
+	if w.Code != 200 {
+		t.Fatalf("status = %d", w.Code)
+	}
+	corpo := w.Body.String()
+	for _, quer := range []string{`data-nome="Pote da Ganância"`, "· Pot of Greed"} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("falta %q em: %s", quer, corpo)
+		}
+	}
+}
+
+func TestConferirPortugues(t *testing.T) {
+	a := novoAmbiente(t)
+	_, c := a.usuario(t, "ana", false)
+	w := a.post("/decks/conferir", url.Values{"lista": {"3x Pote da Ganancia\n1x Mago Negor"}, "formato": {"tcg"}}, c)
+	if w.Code != 200 {
+		t.Fatalf("status = %d: %s", w.Code, w.Body.String())
+	}
+	corpo := w.Body.String()
+	for _, quer := range []string{"✓ 3x Pote da Ganância · Pot of Greed", `data-nome="Mago Negro"`, "corrigir para Mago Negro"} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("falta %q em: %s", quer, corpo)
+		}
 	}
 }
 

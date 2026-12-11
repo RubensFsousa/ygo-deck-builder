@@ -63,6 +63,30 @@ func TestCriarDeckTudoCerto(t *testing.T) {
 	}
 }
 
+func TestCriarDeckEmPortugues(t *testing.T) {
+	a := novoAmbiente(t)
+	u, c := a.usuario(t, "ana", false)
+	lista := "3x Pote da Ganância\n2x Mago Negro"
+	w := postDeck(a, formDeck("Pt", lista), c)
+	if w.Code != 200 {
+		t.Fatalf("status = %d: %s", w.Code, w.Body)
+	}
+	ds, _ := a.db.ListarDecks(context.Background(), u.ID)
+	if len(ds) != 1 {
+		t.Fatalf("decks = %d", len(ds))
+	}
+	if ds[0].Lista != lista {
+		t.Errorf("lista salva = %q, quero %q", ds[0].Lista, lista)
+	}
+	if !strings.Contains(w.Body.String(), "Encontradas: 5") {
+		t.Errorf("sem Encontradas: 5 em %s", w.Body)
+	}
+	p := a.get(fmt.Sprintf("/decks/%d/pdf", ds[0].ID), c)
+	if p.Code != 200 || p.Header().Get("Content-Type") != "application/pdf" || !strings.HasPrefix(p.Body.String(), "%PDF") {
+		t.Fatalf("%d %q %.20q", p.Code, p.Header().Get("Content-Type"), p.Body)
+	}
+}
+
 func TestCriarDeckSemHTMXDevolvePaginaCompleta(t *testing.T) {
 	a := novoAmbiente(t)
 	_, c := a.usuario(t, "ana", false)

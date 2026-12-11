@@ -179,6 +179,42 @@ func (j *cartaJSON) linhaTipo() string {
 // BaixarBase baixa a base inteira (cardinfo.php?misc=yes) em fluxo, chamando
 // fn a cada carta. Um erro de fn interrompe a leitura e é devolvido.
 func (c *Cliente) BaixarBase(ctx context.Context, fn func(Carta) error) error {
+	return c.baixarData(ctx, c.apiBase+"/cardinfo.php?misc=yes", func(dec *json.Decoder) error {
+		var j cartaJSON
+		if err := dec.Decode(&j); err != nil {
+			return fmt.Errorf("cards: carta inválida: %w", err)
+		}
+		return fn(j.carta())
+	})
+}
+
+// BaixarNomesPT baixa os nomes em português (cardinfo.php?language=pt) em
+// fluxo e devolve id -> nome. Itens sem nome são ignorados.
+func (c *Cliente) BaixarNomesPT(ctx context.Context) (map[int64]string, error) {
+	nomes := map[int64]string{}
+	err := c.baixarData(ctx, c.apiBase+"/cardinfo.php?language=pt", func(dec *json.Decoder) error {
+		var j struct {
+			ID   int64  `json:"id"`
+			Nome string `json:"name"`
+		}
+		if err := dec.Decode(&j); err != nil {
+			return fmt.Errorf("cards: carta inválida: %w", err)
+		}
+		if j.Nome != "" {
+			nomes[j.ID] = j.Nome
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return nomes, nil
+}
+
+// baixarData faz o GET de url e lê em fluxo o JSON {"data":[...]}, chamando
+// item a cada elemento de data (item deve consumir um elemento de dec). Um erro
+// de item interrompe a leitura e é devolvido.
+func (c *Cliente) baixarData(ctx context.Context, url string, item func(dec *json.Decoder) error) error {
 	// A base é grande (25 MB): o Timeout do cliente cobre a leitura do corpo e
 	// abortaria o fluxo. Usa uma cópia sem Timeout (mesmo Transport) e limita
 	// pelo contexto, com 5 minutos.
@@ -186,7 +222,7 @@ func (c *Cliente) BaixarBase(ctx context.Context, fn func(Carta) error) error {
 	defer cancel()
 	semTimeout := *c.http
 	semTimeout.Timeout = 0
-	resp, err := c.getCom(ctx, &semTimeout, c.apiBase+"/cardinfo.php?misc=yes")
+	resp, err := c.getCom(ctx, &semTimeout, url)
 	if err != nil {
 		return err
 	}
@@ -214,11 +250,7 @@ func (c *Cliente) BaixarBase(ctx context.Context, fn func(Carta) error) error {
 			return err
 		}
 		for dec.More() {
-			var j cartaJSON
-			if err := dec.Decode(&j); err != nil {
-				return fmt.Errorf("cards: carta inválida: %w", err)
-			}
-			if err := fn(j.carta()); err != nil {
+			if err := item(dec); err != nil {
 				return err
 			}
 		}

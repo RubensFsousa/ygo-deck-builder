@@ -28,7 +28,27 @@ func catalogoAmostra(t *testing.T) *Catalogo {
 	return cat
 }
 
-func nomes(cs []Carta) []string {
+func catalogoPT(t *testing.T) *Catalogo {
+	t.Helper()
+	pt := map[string]string{
+		"Dark Magician":      "Mago Negro",
+		"Dark Magician Girl": "Pequena Maga Negra",
+		"Pot of Greed":       "Pote da Ganância",
+		"Mirror Force":       "Força do Espelho",
+		"Sangan":             "Sangan",
+	}
+	cartas := catalogoAmostra(t).Cartas()
+	for i := range cartas {
+		cartas[i].NomePT = pt[cartas[i].Nome]
+	}
+	cat, dup := NovoCatalogo("v1", cartas)
+	if len(dup) != 0 {
+		t.Fatalf("dup inesperado: %v", dup)
+	}
+	return cat
+}
+
+func nomes(cs []Achado) []string {
 	r := []string{}
 	for _, c := range cs {
 		r = append(r, c.Nome)
@@ -171,5 +191,108 @@ func TestSugerirEntradaEstranha(t *testing.T) {
 	}
 	if !found {
 		t.Error("não achou Gravekeeper's Spy")
+	}
+}
+
+func TestAcharPeloPortugues(t *testing.T) {
+	cat := catalogoPT(t)
+	a, ok := cat.Achar("Pote da Ganância")
+	if !ok || a.Nome != "Pot of Greed" || !a.PeloPT || a.Casado() != "Pote da Ganância" || a.Outro() != "Pot of Greed" {
+		t.Errorf("Pote da Ganância: %+v %v", a, ok)
+	}
+	for _, q := range []string{"pote da ganancia", "POTE DA GANÂNCIA"} {
+		if a, ok := cat.Achar(q); !ok || a.Nome != "Pot of Greed" || !a.PeloPT {
+			t.Errorf("%q: %+v %v", q, a, ok)
+		}
+	}
+	a, ok = cat.Achar("Pot of Greed")
+	if !ok || a.PeloPT || a.Casado() != "Pot of Greed" || a.Outro() != "Pote da Ganância" {
+		t.Errorf("Pot of Greed: %+v %v", a, ok)
+	}
+	if c, ok := cat.PorNome("Mago Negro"); !ok || c.Nome != "Dark Magician" {
+		t.Errorf("PorNome Mago Negro: %+v %v", c, ok)
+	}
+}
+
+func TestNomePTIgualAoInglesFicaVazio(t *testing.T) {
+	cat := catalogoPT(t)
+	if c, ok := cat.PorNome("Sangan"); !ok || c.NomePT != "" {
+		t.Errorf("Sangan: %+v %v", c, ok)
+	}
+	if a, ok := cat.Achar("Sangan"); !ok || a.PeloPT || a.Outro() != "" {
+		t.Errorf("Achar Sangan: %+v %v", a, ok)
+	}
+}
+
+func TestNomePTColisao(t *testing.T) {
+	cat, dup := NovoCatalogo("v", []Carta{
+		{ID: 1, Nome: "Alpha", NomePT: "Beta", Views: 10, TCG: true},
+		{ID: 2, Nome: "Beta", Views: 1, TCG: true},
+		{ID: 3, Nome: "Gamma", NomePT: "Delta", Views: 5, TCG: true},
+		{ID: 4, Nome: "Epsilon", NomePT: "Delta", Views: 3, TCG: true},
+	})
+	if a, ok := cat.Achar("Beta"); !ok || a.Nome != "Beta" || a.PeloPT {
+		t.Errorf("Beta: %+v %v", a, ok)
+	}
+	if c, _ := cat.PorNome("Alpha"); c.NomePT != "" {
+		t.Errorf("Alpha NomePT = %q", c.NomePT)
+	}
+	if a, ok := cat.Achar("Delta"); !ok || a.Nome != "Gamma" {
+		t.Errorf("Delta: %+v %v", a, ok)
+	}
+	if c, _ := cat.PorNome("Epsilon"); c.NomePT != "" {
+		t.Errorf("Epsilon NomePT = %q", c.NomePT)
+	}
+	want := map[string]bool{"Beta (português de Alpha)": true, "Delta (português de Epsilon)": true}
+	if len(dup) != 2 || !want[dup[0]] || !want[dup[1]] {
+		t.Errorf("dup = %v", dup)
+	}
+}
+
+func TestTemPT(t *testing.T) {
+	if catalogoAmostra(t).TemPT() {
+		t.Error("amostra não deveria ter português")
+	}
+	if !catalogoPT(t).TemPT() {
+		t.Error("catalogoPT deveria ter português")
+	}
+}
+
+func TestSugerirPortugues(t *testing.T) {
+	cat := catalogoPT(t)
+	if r := cat.Sugerir("mago neg", TCG, 8); len(r) == 0 || r[0].Nome != "Dark Magician" || !r[0].PeloPT || r[0].Casado() != "Mago Negro" {
+		t.Errorf("mago neg: %v", nomes(r))
+	}
+	r := cat.Sugerir("dark mag", TCG, 8)
+	if !igual(nomes(r), []string{"Dark Magician", "Dark Magician Girl"}) || r[0].PeloPT || r[0].Outro() != "Mago Negro" {
+		t.Errorf("dark mag: %v", nomes(r))
+	}
+	n := 0
+	for _, a := range cat.Sugerir("pot", TCG, 8) {
+		if a.Nome == "Pot of Greed" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("pot: Pot of Greed apareceu %d vezes", n)
+	}
+}
+
+func TestParecidasPortugues(t *testing.T) {
+	cat := catalogoPT(t)
+	if r := cat.Parecidas("Pote da Ganacia", TCG, 3); len(r) == 0 || r[0].Nome != "Pot of Greed" || !r[0].PeloPT {
+		t.Errorf("Pote da Ganacia: %v", nomes(r))
+	}
+	if r := cat.Parecidas("Mago Negor", SpeedDuel, 3); len(r) == 0 || r[0].Nome != "Dark Magician" || !r[0].PeloPT {
+		t.Errorf("Mago Negor: %v", nomes(r))
+	}
+	n := 0
+	for _, a := range cat.Parecidas("Pot of Gred", TCG, 3) {
+		if a.Nome == "Pot of Greed" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("Pot of Gred: Pot of Greed apareceu %d vezes", n)
 	}
 }

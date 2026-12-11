@@ -18,8 +18,9 @@ const (
 type Linha struct {
 	Entrada   deck.Entrada
 	Situacao  Situacao
-	Carta     Carta   // em Encontrada e ForaDoFormato
-	Sugestoes []Carta // em NaoEncontrada: até 3
+	Carta     Carta    // em Encontrada e ForaDoFormato
+	PeloPT    bool     // em Encontrada e ForaDoFormato: o nome casou com o NomePT
+	Sugestoes []Achado // em NaoEncontrada: até 3
 }
 
 // Conferir confere cada entrada da lista contra o catálogo, no formato f.
@@ -30,8 +31,10 @@ func (c *Catalogo) Conferir(es []deck.Entrada, f Formato) []Linha {
 	linhas := make([]Linha, 0, len(es))
 	for _, e := range es {
 		l := Linha{Entrada: e}
-		if carta, ok := c.PorNome(e.Nome); ok {
+		if a, ok := c.Achar(e.Nome); ok {
+			carta := a.Carta
 			l.Carta = carta
+			l.PeloPT = a.PeloPT
 			l.Situacao = Encontrada
 			if !carta.NoFormato(f) {
 				l.Situacao = ForaDoFormato

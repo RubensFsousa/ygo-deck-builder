@@ -79,8 +79,17 @@ func novoAmbiente(t *testing.T, opcoes ...func(*ambiente)) *ambiente {
 		w.Write([]byte(`[{"database_version":"148.13","last_update":"x"}]`))
 	})
 	corpo := bytes.ReplaceAll(amostra, []byte(prefixoImagens), []byte(a.api.URL+"/img/"))
+	amostraPT, err := os.ReadFile(filepath.Join("..", "cards", "testdata", "amostra-pt.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	corpoPT := bytes.ReplaceAll(amostraPT, []byte(prefixoImagens), []byte(a.api.URL+"/img/"))
 	mux.HandleFunc("/cardinfo.php", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Query().Get("language") == "pt" {
+			w.Write(corpoPT)
+			return
+		}
 		w.Write(corpo)
 	})
 	mux.HandleFunc("/img/", func(w http.ResponseWriter, r *http.Request) {

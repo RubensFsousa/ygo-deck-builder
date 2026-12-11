@@ -98,7 +98,30 @@ func TestDesempenho(t *testing.T) {
 	}
 	conf := time.Since(ini) / n
 
-	fmt.Printf("Sugerir: %v por consulta; Conferir(60): %v\n", sug, conf)
+	// Catálogo bilíngue: ~80% das cartas com nome em português sintético.
+	cs := cat.Cartas()
+	for i := range cs {
+		if i%5 != 0 {
+			r := []rune(cs[i].Nome)
+			for a, b := 0, len(r)-1; a < b; a, b = a+1, b-1 {
+				r[a], r[b] = r[b], r[a]
+			}
+			cs[i].NomePT = "Carta " + string(r)
+		}
+	}
+	bi, _ := NovoCatalogo(cat.Versao(), cs)
+	ini = time.Now()
+	for i := 0; i < n; i++ {
+		for _, q := range consultasSugerir {
+			bi.Sugerir(q, TCG, 8)
+		}
+	}
+	sugBi := time.Since(ini) / (n * time.Duration(len(consultasSugerir)))
+
+	fmt.Printf("Sugerir: %v por consulta (bilíngue: %v); Conferir(60): %v\n", sug, sugBi, conf)
+	if sugBi > 10*time.Millisecond {
+		t.Errorf("Sugerir bilíngue média %v, meta 10 ms", sugBi)
+	}
 	if sug > 10*time.Millisecond {
 		t.Errorf("Sugerir média %v, meta 10 ms", sug)
 	}
