@@ -344,6 +344,32 @@ func TestBaixarNomesPTIgnoraNomeVazio(t *testing.T) {
 	}
 }
 
+// A base em português às vezes usa como id principal o de outra arte da carta
+// (Dark Magician: 46986420 em inglês, 46986414 em português). Os ids das
+// artes (card_images) também levam ao nome, mas o id principal de uma carta
+// sempre ganha do id de arte de outra, em qualquer ordem.
+func TestBaixarNomesPTIdsDasArtes(t *testing.T) {
+	corpo := `{"data":[
+		{"id":7,"name":"Arte Sete","card_images":[{"id":7},{"id":8}]},
+		{"id":46986414,"name":"Mago Negro","card_images":[{"id":46986414},{"id":46986420},{"id":7}]},
+		{"id":8,"name":"Oito","card_images":[{"id":8}]}
+	]}`
+	srv := servidorFalso(t, &configFalsa{BasePT: []byte(corpo)})
+	m, err := clienteDe(srv).BaixarNomesPT(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	quer := map[int64]string{46986414: "Mago Negro", 46986420: "Mago Negro", 7: "Arte Sete", 8: "Oito"}
+	if len(m) != len(quer) {
+		t.Errorf("m = %v", m)
+	}
+	for id, nome := range quer {
+		if m[id] != nome {
+			t.Errorf("m[%d] = %q, esperava %q", id, m[id], nome)
+		}
+	}
+}
+
 func TestBaixarImagemOK(t *testing.T) {
 	cfg := &configFalsa{}
 	srv := servidorFalso(t, cfg)
