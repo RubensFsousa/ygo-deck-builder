@@ -7,6 +7,7 @@ import (
 	"html/template"
 	"mime"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -129,6 +130,18 @@ func (s *servidor) criarDeck(w http.ResponseWriter, r *http.Request) {
 		s.responderDeck(w, r, http.StatusOK, "conferencia", conf)
 		return
 	}
+	if r.PostForm.Get("repetir") != "1" {
+		igual, achou, err := s.deckIgual(r, cat, u.ID, f, conf)
+		if err != nil {
+			s.log.Error("procurar deck igual", "erro", err)
+			s.erroDeck(w, r, http.StatusInternalServerError, "Erro interno.")
+			return
+		}
+		if achou {
+			s.responderDeck(w, r, http.StatusOK, "deck-repetido", igual)
+			return
+		}
+	}
 	if _, err := s.imagensDasLinhas(r, conf.Linhas); err != nil {
 		s.log.Error("imagem do deck", "erro", err)
 		s.erroDeck(w, r, http.StatusBadGateway, msgImagem)
@@ -164,7 +177,65 @@ func (s *servidor) criarDeck(w http.ResponseWriter, r *http.Request) {
 	for _, e := range conf.Erros {
 		res.NaoEncontradas = append(res.NaoEncontradas, fmt.Sprintf("linha %d: %s", e.Linha, e.Motivo))
 	}
-	s.responderDeck(w, r, http.StatusOK, "resumo", res)
+	if r.Header.Get("HX-Request") != "true" {
+		s.responderDeck(w, r, http.StatusOK, "resumo", res)
+		return
+	}
+	// Com htmx, a lista "Meus decks" vem junto (fora do alvo) e já mostra o deck novo.
+	decks, err := s.itensDecks(r, u.ID)
+	if err != nil {
+		s.log.Error("listar decks", "erro", err)
+		s.fragmento(w, http.StatusOK, "resumo", res)
+		return
+	}
+	s.fragmentos(w, http.StatusOK, parte{"resumo", res}, parte{"meus-decks", dadosMeusDecks{Decks: decks, OOB: true}})
+}
+
+// assinatura resume as cartas de uma lista conferida, sem depender da ordem, do
+// jeito de escrever nem do idioma: a mesma carta em linhas separadas soma.
+func assinatura(c conferencia) string {
+	qtd := map[string]int{}
+	for _, l := range c.Linhas {
+		if l.Situacao == cards.Encontrada {
+			qtd["c"+strconv.FormatInt(l.Carta.ID, 10)] += l.Entrada.Qtd
+		} else {
+			qtd["n"+strings.ToLower(strings.Join(strings.Fields(l.Entrada.Nome), " "))] += l.Entrada.Qtd
+		}
+	}
+	for _, e := range c.Erros {
+		qtd["e"+strings.ToLower(strings.Join(strings.Fields(c.Original(e.Linha)), " "))]++
+	}
+	chaves := make([]string, 0, len(qtd))
+	for k := range qtd {
+		chaves = append(chaves, k)
+	}
+	sort.Strings(chaves)
+	var b strings.Builder
+	for _, k := range chaves {
+		fmt.Fprintf(&b, "%s=%d\n", k, qtd[k])
+	}
+	return b.String()
+}
+
+// deckIgual procura, entre os decks do usuário no mesmo formato, um com as
+// mesmas cartas da lista conferida.
+func (s *servidor) deckIgual(r *http.Request, cat *cards.Catalogo, usuarioID int64, f cards.Formato, conf conferencia) (itemDeck, bool, error) {
+	ds, err := s.db.ListarDecks(r.Context(), usuarioID)
+	if err != nil {
+		return itemDeck{}, false, err
+	}
+	quer := assinatura(conf)
+	for _, d := range ds {
+		if d.Formato != f {
+			continue
+		}
+		c, err := s.conferirLista(cat, d.Lista, d.Formato)
+		if err != nil || assinatura(c) != quer {
+			continue
+		}
+		return s.itemDeck(d), true, nil
+	}
+	return itemDeck{}, false, nil
 }
 
 // deckDaRequisicao acha o deck {id} do usuário logado; senão já responde 404.
@@ -172,12 +243,12 @@ func (s *servidor) deckDaRequisicao(w http.ResponseWriter, r *http.Request) (sto
 	u, _ := s.usuario(r)
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
-		http.NotFound(w, r)
+		s.naoEncontrado(w, r)
 		return store.Deck{}, false
 	}
 	d, err := s.db.DeckDoUsuario(r.Context(), id, u.ID)
 	if errors.Is(err, store.ErrNaoEncontrado) {
-		http.NotFound(w, r)
+		s.naoEncontrado(w, r)
 		return store.Deck{}, false
 	}
 	if err != nil {
@@ -279,17 +350,30 @@ func (s *saidaPDF) Write(p []byte) (int, error) {
 }
 
 func (s *servidor) apagarDeck(w http.ResponseWriter, r *http.Request) {
-	d, ok := s.deckDaRequisicao(w, r)
-	if !ok {
+	u, _ := s.usuario(r)
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		s.naoEncontrado(w, r)
 		return
 	}
-	u, _ := s.usuario(r)
-	if err := s.db.ApagarDeck(r.Context(), d.ID, u.ID); err != nil && !errors.Is(err, store.ErrNaoEncontrado) {
+	// Um deck que já não existe (clique duplo, outra aba) ou que é de outro
+	// usuário não muda nada, e a resposta é a mesma de quando apaga.
+	if err := s.db.ApagarDeck(r.Context(), id, u.ID); err != nil && !errors.Is(err, store.ErrNaoEncontrado) {
 		s.log.Error("apagar deck", "erro", err)
 		http.Error(w, "Erro interno.", http.StatusInternalServerError)
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	if r.Header.Get("HX-Request") != "true" {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	decks, err := s.itensDecks(r, u.ID)
+	if err != nil {
+		s.log.Error("listar decks", "erro", err)
+		http.Error(w, "Erro interno.", http.StatusInternalServerError)
+		return
+	}
+	s.fragmento(w, http.StatusOK, "meus-decks", dadosMeusDecks{Decks: decks})
 }
 
 // itemDeck é um deck na lista "Meus decks".
@@ -300,6 +384,17 @@ type itemDeck struct {
 	Data    string
 }
 
+// dadosMeusDecks é o dado do fragmento "meus-decks". OOB marca a cópia que vai
+// junto de outra resposta do htmx (hx-swap-oob).
+type dadosMeusDecks struct {
+	Decks []itemDeck
+	OOB   bool
+}
+
+func (s *servidor) itemDeck(d store.Deck) itemDeck {
+	return itemDeck{ID: d.ID, Nome: d.Nome, Formato: d.Formato.Nome(), Data: d.CriadoEm.In(s.fuso).Format("02/01/2006 15:04")}
+}
+
 func (s *servidor) itensDecks(r *http.Request, usuarioID int64) ([]itemDeck, error) {
 	ds, err := s.db.ListarDecks(r.Context(), usuarioID)
 	if err != nil {
@@ -307,7 +402,7 @@ func (s *servidor) itensDecks(r *http.Request, usuarioID int64) ([]itemDeck, err
 	}
 	itens := make([]itemDeck, 0, len(ds))
 	for _, d := range ds {
-		itens = append(itens, itemDeck{ID: d.ID, Nome: d.Nome, Formato: d.Formato.Nome(), Data: d.CriadoEm.In(s.fuso).Format("02/01/2006 15:04")})
+		itens = append(itens, s.itemDeck(d))
 	}
 	return itens, nil
 }

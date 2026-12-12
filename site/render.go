@@ -105,11 +105,33 @@ func (s *servidor) render(w http.ResponseWriter, status int, pagina string, dado
 
 // fragmento executa um bloco nomeado, sem o layout (para respostas do htmx).
 func (s *servidor) fragmento(w http.ResponseWriter, status int, nome string, dados any) {
-	t, ok := s.paginas.fragmentos[nome]
-	if !ok {
-		s.log.Error("fragmento desconhecido", "nome", nome)
-		http.Error(w, "Erro interno.", http.StatusInternalServerError)
-		return
+	s.fragmentos(w, status, parte{nome, dados})
+}
+
+// parte é um fragmento e seus dados, para fragmentos().
+type parte struct {
+	nome  string
+	dados any
+}
+
+// fragmentos executa vários blocos, um depois do outro, na mesma resposta
+// (ex.: o alvo do htmx e uma cópia com hx-swap-oob).
+func (s *servidor) fragmentos(w http.ResponseWriter, status int, partes ...parte) {
+	var buf bytes.Buffer
+	for _, p := range partes {
+		t, ok := s.paginas.fragmentos[p.nome]
+		if !ok {
+			s.log.Error("fragmento desconhecido", "nome", p.nome)
+			http.Error(w, "Erro interno.", http.StatusInternalServerError)
+			return
+		}
+		if err := t.ExecuteTemplate(&buf, p.nome, p.dados); err != nil {
+			s.log.Error("renderizar", "template", p.nome, "erro", err)
+			http.Error(w, "Erro interno.", http.StatusInternalServerError)
+			return
+		}
 	}
-	s.executar(w, status, t, nome, dados)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	w.Write(buf.Bytes())
 }

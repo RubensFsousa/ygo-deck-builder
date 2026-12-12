@@ -83,7 +83,7 @@ func (s *servidor) conferirLista(cat *cards.Catalogo, lista string, f cards.Form
 
 type dadosInicio struct {
 	Base
-	Decks []itemDeck
+	MeusDecks dadosMeusDecks
 }
 
 func (s *servidor) paginaInicio(w http.ResponseWriter, r *http.Request) {
@@ -94,7 +94,7 @@ func (s *servidor) paginaInicio(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Erro interno.", http.StatusInternalServerError)
 		return
 	}
-	s.render(w, http.StatusOK, "inicio", dadosInicio{Base: s.base(r, "Início"), Decks: decks})
+	s.render(w, http.StatusOK, "inicio", dadosInicio{Base: s.base(r, "Início"), MeusDecks: dadosMeusDecks{Decks: decks}})
 }
 
 func (s *servidor) erroLista(w http.ResponseWriter, status int, msg string) {

@@ -94,6 +94,12 @@ func (s *servidor) rotas() {
 	s.mux.HandleFunc("POST /admin/usuarios/{id}/desativar", s.exigirAdmin(s.desativarUsuario))
 	s.mux.HandleFunc("POST /admin/usuarios/{id}/reativar", s.exigirAdmin(s.reativarUsuario))
 	s.mux.HandleFunc("POST /admin/usuarios/{id}/redefinir", s.exigirAdmin(s.redefinirSenha))
+	s.mux.HandleFunc("/", s.naoEncontrado) // o que nenhuma rota acima pegou
+}
+
+// naoEncontrado mostra a página 404 (com o layout, logado ou não).
+func (s *servidor) naoEncontrado(w http.ResponseWriter, r *http.Request) {
+	s.render(w, http.StatusNotFound, "nao-encontrado", s.base(r, "Página não encontrada"))
 }
 
 // handler aplica os middlewares, de fora para dentro: noindex (e cabeçalhos de segurança), origem, sessão.
