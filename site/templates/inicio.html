@@ -10,26 +10,35 @@
 </fieldset>
 <p><label for="arquivo">Carregar um arquivo .txt</label>
 <input id="arquivo" type="file" accept=".txt"></p>
+<div class="adicionar-carta">
 <p><label for="q">Adicionar carta</label>
-<input id="q" type="text" role="combobox" aria-controls="sugestoes" aria-expanded="false" autocomplete="off"
+<input id="q" type="text" role="combobox" aria-controls="sugestoes" aria-expanded="false" aria-describedby="dica-teclado" autocomplete="off"
  hx-get="/cartas/sugestoes" hx-include="[name=formato]" hx-sync="this:replace" hx-trigger="input changed delay:200ms" hx-target="#sugestoes" hx-swap="innerHTML" name="q">
 <label for="qtd">Quantidade</label>
-<input id="qtd" type="number" min="1" max="99" value="1"></p>
+<input id="qtd" type="number" min="1" max="99" value="1">
+<button type="button" id="adicionar">Adicionar</button></p>
+<p id="dica-teclado" class="dica">Enter escolhe a carta, depois Enter na quantidade põe na lista.</p>
 <div id="sugestoes"></div>
-<p><label for="lista">Lista de cartas</label>
-<textarea id="lista" name="lista" rows="15" cols="60" spellcheck="false" placeholder="3x Dark Magician&#10;2x Mirror Force"></textarea></p>
+</div>
+<div class="lista-campo">
+<p class="lista-topo"><label for="lista">Lista de cartas</label>
+<button type="button" id="limpar">Apagar lista</button></p>
+<textarea id="lista" name="lista" rows="15" cols="60" spellcheck="false" placeholder="3x Dark Magician&#10;2x Mirror Force"></textarea>
+</div>
 <p id="aviso-lista" class="aviso" aria-live="polite"></p>
 <p><button type="button" id="conferir" hx-post="/decks/conferir" hx-target="#conferencia" hx-include="closest form">Conferir lista</button>
-<button type="submit" id="gerar" hx-post="/decks" hx-target="#conferencia" hx-include="closest form">Gerar deck</button></p>
+<button type="submit" id="gerar" hx-post="/decks" hx-target="#conferencia" hx-include="closest form" hx-disabled-elt="this">Gerar deck</button></p>
 <div id="conferencia"></div>
 </form>
-<section id="meus-decks">
+{{template "meus-decks" .MeusDecks}}
+<script src="/static/lista.js" defer></script>
+{{end}}
+{{/* Fragmento: a lista "Meus decks". Com OOB, vai junto da resposta de POST /decks. */}}
+{{define "meus-decks"}}<section id="meus-decks"{{if .OOB}} hx-swap-oob="true"{{end}}>
 <h2>Meus decks</h2>
 {{if .Decks}}<ul class="decks">
 {{range .Decks}}<li class="deck"><span class="deck-nome">{{.Nome}}</span> <span class="deck-formato">{{.Formato}}</span> <span class="deck-data">{{.Data}}</span>
 <a href="/decks/{{.ID}}/pdf">Baixar PDF</a>
-<form method="post" action="/decks/{{.ID}}/apagar" class="apagar"><button type="submit">Apagar</button></form></li>
+<form method="post" action="/decks/{{.ID}}/apagar" class="apagar" hx-post="/decks/{{.ID}}/apagar" hx-target="#meus-decks" hx-swap="outerHTML" hx-disabled-elt="find button"><button type="submit">Apagar</button></form></li>
 {{end}}</ul>{{else}}<p class="vazio">Você ainda não salvou nenhum deck.</p>{{end}}
-</section>
-<script src="/static/lista.js" defer></script>
-{{end}}
+</section>{{end}}

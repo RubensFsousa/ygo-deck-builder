@@ -155,8 +155,8 @@ func TestCriarDeckSemNenhumaEncontrada(t *testing.T) {
 	if w.Code != 200 {
 		t.Fatalf("status = %d", w.Code)
 	}
-	if strings.Contains(w.Body.String(), "Baixar PDF") {
-		t.Errorf("não devia ter botão de PDF: %s", w.Body)
+	if strings.Contains(w.Body.String(), `class="baixar"`) {
+		t.Errorf("não devia ter botão de PDF no resumo: %s", w.Body)
 	}
 	if n := contar(t, a, u.ID); n != 1 {
 		t.Errorf("decks = %d", n)
@@ -299,7 +299,8 @@ func TestPDFDeOutroUsuario(t *testing.T) {
 	if w := a.get(fmt.Sprintf("/decks/%d/pdf", d.ID), c2); w.Code != 404 {
 		t.Errorf("pdf alheio: %d", w.Code)
 	}
-	if w := a.post(fmt.Sprintf("/decks/%d/apagar", d.ID), url.Values{}, c2); w.Code != 404 {
+	// Apagar o deck alheio responde como se já tivesse sido apagado, sem apagar.
+	if w := a.post(fmt.Sprintf("/decks/%d/apagar", d.ID), url.Values{}, c2); w.Code != 303 {
 		t.Errorf("apagar alheio: %d", w.Code)
 	}
 	if w := a.get("/decks/abc/pdf", c); w.Code != 404 {

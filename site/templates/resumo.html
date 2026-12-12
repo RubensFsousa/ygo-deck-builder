@@ -1,4 +1,4 @@
-{{/* Fragmento do resultado de POST /decks. */}}
+{{/* Fragmentos do resultado de POST /decks. */}}
 {{define "conteudo"}}{{end}}
 {{define "resumo"}}<div class="resumo" role="status">
 <p>Deck salvo: <strong>{{.Nome}}</strong></p>
@@ -6,5 +6,10 @@
 {{if .NaoEncontradas}}<p>Não encontradas:</p>
 <ul class="nao-encontradas">{{range .NaoEncontradas}}<li>{{.}}</li>
 {{end}}</ul>{{end}}
-<p>{{if .Encontradas}}<a class="baixar" href="/decks/{{.DeckID}}/pdf">Baixar PDF</a> {{end}}<a href="/">Ver meus decks</a></p>
+<p>{{if .Encontradas}}<a class="baixar" href="/decks/{{.DeckID}}/pdf">Baixar PDF</a> {{end}}<a href="/#meus-decks">Ver meus decks</a></p>
+</div>{{end}}
+{{define "deck-repetido"}}<div class="repetido" role="status">
+<p>Esse deck já foi gerado: <strong>{{.Nome}}</strong> <span class="deck-formato">{{.Formato}}</span>, em {{.Data}}.</p>
+<p><a class="baixar" href="/decks/{{.ID}}/pdf">Baixar PDF</a>
+<button type="button" class="repetir" hx-post="/decks" hx-target="#conferencia" hx-include="closest form" hx-vals='{"forcar": "1", "repetir": "1"}' hx-disabled-elt="this">Salvar outra cópia</button></p>
 </div>{{end}}

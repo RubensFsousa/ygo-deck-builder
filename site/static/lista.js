@@ -1,5 +1,5 @@
-// Comportamento da página inicial: adicionar carta, corrigir linha, ler .txt
-// e reconferir ao trocar o formato. Sem biblioteca; usa delegação porque a
+// Comportamento da página inicial: adicionar carta (escolher, quantidade,
+// adicionar), corrigir linha, apagar a lista, ler .txt e reconferir ao trocar o formato. Sem biblioteca; usa delegação porque a
 // conferência e as sugestões entram na página pelo htmx.
 (function () {
   'use strict';
@@ -16,9 +16,24 @@
   var conferencia = document.getElementById('conferencia');
   var botaoConferir = document.getElementById('conferir');
   var arquivo = document.getElementById('arquivo');
+  var botaoAdicionar = document.getElementById('adicionar');
+  var botaoLimpar = document.getElementById('limpar');
 
-  function mostrarAviso(texto) {
+  // Aviso embaixo da lista; com acao, ganha um botão (ex.: "Desfazer").
+  function mostrarAviso(texto, acao) {
     aviso.textContent = texto || '';
+    if (texto && acao) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'aviso-acao';
+      b.textContent = acao.rotulo;
+      b.addEventListener('click', function () {
+        mostrarAviso('');
+        acao.fazer();
+      });
+      aviso.appendChild(document.createTextNode(' '));
+      aviso.appendChild(b);
+    }
   }
 
   function reconferir() {
@@ -41,14 +56,53 @@
     return n;
   }
 
-  function adicionar(nome) {
+  // Passo 1: a carta escolhida vai para a caixa e o foco vai para a quantidade.
+  function escolher(nome) {
+    q.value = nome;
+    limparSugestoes();
+    mostrarAviso('');
+    qtd.focus();
+    qtd.select();
+  }
+
+  // Passo 2: a linha entra na lista e o foco volta para a busca.
+  function adicionar() {
+    var nome = q.value.trim();
+    if (nome === '') {
+      mostrarAviso('Digite o nome da carta.');
+      q.focus();
+      return;
+    }
     var linha = quantidade() + 'x ' + nome;
     var v = lista.value;
     if (v !== '' && v.charAt(v.length - 1) !== '\n') v += '\n';
     lista.value = v + linha + '\n';
+    lista.scrollTop = lista.scrollHeight;
     q.value = '';
+    qtd.value = '1';
     limparSugestoes();
     mostrarAviso('');
+    q.focus();
+  }
+
+  // Apaga a lista inteira, com "Desfazer" no aviso.
+  function apagarLista() {
+    var antes = lista.value;
+    if (antes.trim() === '') {
+      q.focus();
+      return;
+    }
+    var tinhaConferencia = conferencia.children.length > 0;
+    lista.value = '';
+    conferencia.innerHTML = '';
+    mostrarAviso('Lista apagada.', {
+      rotulo: 'Desfazer',
+      fazer: function () {
+        lista.value = antes;
+        if (tinhaConferencia) reconferir();
+        lista.focus();
+      }
+    });
     q.focus();
   }
 
@@ -93,17 +147,34 @@
     if (!alvo || !form.contains(alvo)) return;
     e.preventDefault();
     if (alvo.classList.contains('sugestao')) {
-      adicionar(alvo.getAttribute('data-nome'));
+      escolher(alvo.getAttribute('data-nome'));
     } else {
       corrigir(alvo);
     }
   });
 
-  // Enter em qualquer outro campo do formulário não envia "Gerar deck".
+  botaoAdicionar.addEventListener('click', adicionar);
+  botaoLimpar.addEventListener('click', apagarLista);
+
+  // Enter na quantidade põe a carta na lista. Enter em qualquer outro campo
+  // do formulário não envia "Gerar deck".
   form.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' || e.target === q) return;
+    if (e.target === qtd) {
+      e.preventDefault();
+      adicionar();
+      return;
+    }
     var tag = e.target && e.target.tagName;
     if (tag === 'INPUT') e.preventDefault();
+  });
+
+  // Esc na quantidade volta para a busca.
+  qtd.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      q.focus();
+    }
   });
 
   // Teclado na caixa "Adicionar carta".
@@ -117,12 +188,26 @@
       else i = i <= 0 ? todos.length - 1 : i - 1;
       destacar(i);
     } else if (e.key === 'Enter') {
+      // Com sugestões, escolhe a destacada (ou a primeira); sem, segue com o
+      // que foi digitado. Nos dois casos o próximo passo é a quantidade.
       e.preventDefault();
-      if (todos.length === 0) return;
-      var j = indiceAtivo();
-      adicionar(todos[j >= 0 ? j : 0].getAttribute('data-nome'));
+      if (todos.length > 0) {
+        var j = indiceAtivo();
+        escolher(todos[j >= 0 ? j : 0].getAttribute('data-nome'));
+      } else if (q.value.trim() !== '') {
+        qtd.focus();
+        qtd.select();
+      }
     } else if (e.key === 'Escape') {
       limparSugestoes();
+    }
+  });
+
+  // Sugestões que chegam depois de a carta ser escolhida (o foco já saiu da
+  // busca) não reabrem a lista.
+  document.body.addEventListener('htmx:beforeSwap', function (e) {
+    if (e.detail.target === sugestoes && document.activeElement !== q) {
+      e.detail.shouldSwap = false;
     }
   });
 
@@ -132,6 +217,22 @@
       q.setAttribute('aria-expanded', itens().length > 0 ? 'true' : 'false');
     }
   });
+
+  // "Meus decks": logo depois que a lista muda, um deck sobe para o lugar do
+  // apagado; o resto de um clique duplo não pode apagar esse também.
+  var ultimaTroca = 0;
+  function marcarTroca(e) {
+    if (e.detail && e.detail.target && e.detail.target.id === 'meus-decks') ultimaTroca = Date.now();
+  }
+  document.body.addEventListener('htmx:afterSwap', marcarTroca);
+  document.body.addEventListener('htmx:oobAfterSwap', marcarTroca);
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (f && f.classList && f.classList.contains('apagar') && Date.now() - ultimaTroca < 700) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
 
   // Arquivo .txt: só preenche a caixa da lista.
   arquivo.addEventListener('change', function () {
