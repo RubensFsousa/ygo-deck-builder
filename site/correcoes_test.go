@@ -109,3 +109,19 @@ func TestCriarDeckDiferenteNaoAvisa(t *testing.T) {
 		t.Errorf("%d %s", w.Code, w.Body)
 	}
 }
+
+func TestIconeDaAba(t *testing.T) {
+	a := novoAmbiente(t)
+	_, c := a.usuario(t, "ana", false)
+	for _, p := range []string{"/favicon.ico", "/static/icone.svg", "/static/icone-180.png"} {
+		if w := a.get(p, nil); w.Code != 200 || w.Body.Len() == 0 {
+			t.Errorf("%s: %d", p, w.Code)
+		}
+	}
+	corpo := a.get("/", c).Body.String()
+	for _, quer := range []string{`rel="icon" href="/static/icone.svg"`, `rel="apple-touch-icon"`} {
+		if !strings.Contains(corpo, quer) {
+			t.Errorf("falta %q", quer)
+		}
+	}
+}

@@ -1,5 +1,6 @@
 *.jpg
 *.png
+!site/static/*.png
 *.txt
 *.pdf
 
